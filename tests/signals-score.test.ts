@@ -9,7 +9,7 @@
  * the properties that fix it, and the properties that must not regress.
  */
 import { describe, expect, it } from 'vitest';
-import { calculateSignalsScore } from '@/lib/metrics';
+import { calculateSignalsScore, isToneReported } from '@/lib/metrics';
 import type { StockPrice } from '@/types';
 
 /**
@@ -236,5 +236,39 @@ describe('calculateSignalsScore', () => {
     const reading = calculateSignalsScore(ALL_NEUTRAL, 'positive', true);
     expect(reading.notes.length).toBeGreaterThan(0);
     expect(reading.notes.join(' ')).not.toMatch(/\b(buy|sell|recommend)\b/i);
+  });
+});
+
+describe('isToneReported', () => {
+  it('excludes a thin neutral tone', () => {
+    expect(
+      isToneReported({ state: 'ok', tone: 'neutral', toneThin: true })
+    ).toBe(false);
+  });
+
+  it('still counts a real neutral tone', () => {
+    expect(isToneReported({ state: 'ok', tone: 'neutral' })).toBe(true);
+    expect(isToneReported({ state: 'ok', tone: 'neutral', toneThin: false })).toBe(true);
+  });
+
+  it('still counts positive and negative tones', () => {
+    expect(isToneReported({ state: 'ok', tone: 'positive' })).toBe(true);
+    expect(isToneReported({ state: 'ok', tone: 'negative' })).toBe(true);
+  });
+
+  it('excludes unknown tones, non-ok states and absent news', () => {
+    expect(isToneReported({ state: 'ok', tone: 'unknown' })).toBe(false);
+    expect(isToneReported({ state: 'empty', tone: 'neutral' })).toBe(false);
+    expect(isToneReported({ state: 'unavailable', tone: 'positive' })).toBe(false);
+    expect(isToneReported(null)).toBe(false);
+  });
+
+  it('counts three inputs, not four, when the tone is thin', () => {
+    const thin = calculateSignalsScore(ALL_NEUTRAL, 'neutral', false);
+    const real = calculateSignalsScore(ALL_NEUTRAL, 'neutral', true);
+    expect(thin.available).toBe(3);
+    expect(thin.coverage).toBeCloseTo(0.75, 6);
+    expect(real.available).toBe(4);
+    expect(thin.score).toBe(real.score); // neutral is 50, the same as the no-tone centre
   });
 });
