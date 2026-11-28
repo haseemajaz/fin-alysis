@@ -467,6 +467,24 @@ function describeRange(raw: number): string {
 }
 
 /**
+ * A headline tone only counts toward the signals score when it is a real
+ * reading: the news request succeeded, a tone was determined, and the tone
+ * is not the thin-coverage neutral `summariseTone` returns when too few
+ * headlines carried a direction. That neutral means "too little to call a
+ * tone", not a balanced picture, so counting it as 50 pulls every thin
+ * reading toward the middle and reports 4 of 4 inputs.
+ */
+export function isToneReported(news: {
+  state: string;
+  tone: 'positive' | 'negative' | 'neutral' | 'unknown';
+  toneThin?: boolean;
+} | null): boolean {
+  return (
+    news !== null && news.state === 'ok' && news.tone !== 'unknown' && !news.toneThin
+  );
+}
+
+/**
  * A market-position reading for the third card.
  *
  * This is deliberately not a quality score, and it is labelled with its own
