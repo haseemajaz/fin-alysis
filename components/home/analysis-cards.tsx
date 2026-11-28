@@ -1,7 +1,7 @@
 "use client";
 
 import type { StockMetrics } from "@/lib/metrics";
-import { calculateSignalsScore, readMarketSignals } from "@/lib/metrics";
+import { calculateSignalsScore, isToneReported, readMarketSignals } from "@/lib/metrics";
 import type { StockFundamentals, StockPrice } from "@/types";
 import { formatMultiple, formatPercent, formatRupees, formatSignedPercent } from "@/lib/format";
 import { MetricExplanation, ScoreExplanation } from "@/components/ui/metric-explanation";
@@ -169,7 +169,7 @@ function RecentSignalsCard({
   const direction = change === null ? null : change > 0 ? "up" : change < 0 ? "down" : "flat";
   const newsMissing = news !== null && (news.state === "unavailable" || news.state === "empty");
 
-  const toneReported = news?.state === "ok" && news.tone !== "unknown";
+  const toneReported = isToneReported(news);
   const reading = calculateSignalsScore(
     price,
     news?.state === "ok" ? news.tone : null,
